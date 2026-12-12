@@ -5,13 +5,13 @@
 //  Created by Pallav Agarwal on 6/9/25.
 //
 
-import SwiftUI
 import FoundationModels
+import SwiftUI
 
 /// Main chat interface view
 struct ContentView: View {
     // MARK: - State Properties
-    
+
     // UI State
     @State private var messages: [ChatMessage] = []
     @State private var inputText: String = ""
@@ -19,21 +19,21 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showErrorAlert = false
     @State private var errorMessage = ""
-    
+
     // Model State
     @State private var session: LanguageModelSession?
     @State private var streamingTask: Task<Void, Never>?
     @State private var model = SystemLanguageModel.default
-    
+
     // Settings
     @AppStorage("useStreaming") private var useStreaming = AppSettings.useStreaming
     @AppStorage("temperature") private var temperature = AppSettings.temperature
     @AppStorage("systemInstructions") private var systemInstructions = AppSettings.systemInstructions
-    
+
     // Haptics
     private let hapticButtonGenerator = UIImpactFeedbackGenerator(style: .medium)
     private let hapticStreamGenerator = UISelectionFeedbackGenerator()
-    
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -57,7 +57,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                
+
                 // Floating Input Field
                 VStack {
                     Spacer()
@@ -80,15 +80,15 @@ struct ContentView: View {
             }
         }
     }
-    
+
     // MARK: - Subviews
-    
+
     /// Floating input field with send/stop button
     private var inputField: some View {
         ZStack {
             TextField("Ask anything", text: $inputText, axis: .vertical)
                 .textFieldStyle(.plain)
-                .lineLimit(1...5)
+                .lineLimit(1 ... 5)
                 .frame(minHeight: 22)
                 .disabled(isResponding)
                 .onSubmit {
@@ -97,7 +97,7 @@ struct ContentView: View {
                     }
                 }
                 .padding(16)
-            
+
             HStack {
                 Spacer()
                 Button(action: handleSendOrStop) {
@@ -114,11 +114,11 @@ struct ContentView: View {
         }
         .glassEffect(.regular.interactive())
     }
-    
+
     private var isSendButtonDisabled: Bool {
         return inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isResponding
     }
-    
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
@@ -128,12 +128,12 @@ struct ContentView: View {
             Button(action: { showSettings = true }) { Label("Settings", systemImage: "gearshape") }
         }
     }
-    
+
     // MARK: - Model Interaction
-    
+
     private func handleSendOrStop() {
         hapticButtonGenerator.impactOccurred()
-        
+
         if isResponding {
             stopStreaming()
         } else {
@@ -144,31 +144,31 @@ struct ContentView: View {
             sendMessage()
         }
     }
-    
+
     private func sendMessage() {
         isResponding = true
         let userMessage = ChatMessage(role: .user, text: inputText)
         messages.append(userMessage)
         let prompt = inputText
         inputText = ""
-        
+
         // Add empty assistant message for streaming
         messages.append(ChatMessage(role: .assistant, text: ""))
-        
+
         hapticStreamGenerator.prepare()
-        
+
         streamingTask = Task {
             do {
                 if session == nil { session = createSession() }
-                
+
                 guard let currentSession = session else {
                     showError(message: "Session could not be created.")
                     isResponding = false
                     return
                 }
-                
+
                 let options = GenerationOptions(temperature: temperature)
-                
+
                 if useStreaming {
                     let stream = currentSession.streamResponse(to: prompt, options: options)
                     for try await partialResponse in stream {
@@ -184,59 +184,59 @@ struct ContentView: View {
             } catch {
                 showError(message: "An error occurred: \(error.localizedDescription)")
             }
-            
+
             isResponding = false
             streamingTask = nil
         }
     }
-    
+
     private func stopStreaming() {
         streamingTask?.cancel()
     }
-    
+
     @MainActor
     private func updateLastMessage(with text: String) {
         messages[messages.count - 1].text = text
     }
-    
+
     // MARK: - Session & Helpers
-    
+
     private func createSession() -> LanguageModelSession {
         return LanguageModelSession(instructions: systemInstructions)
     }
-    
+
     private func resetConversation() {
         hapticButtonGenerator.impactOccurred()
         stopStreaming()
         messages.removeAll()
         session = nil
     }
-    
+
     private func availabilityDescription(for availability: SystemLanguageModel.Availability) -> String {
         switch availability {
-            case .available:
-                return "Available"
-            case .unavailable(let reason):
-                switch reason {
-                    case .deviceNotEligible:
-                        return "Device not eligible"
-                    case .appleIntelligenceNotEnabled:
-                        return "Apple Intelligence not enabled in Settings"
-                    case .modelNotReady:
-                        return "Model assets not downloaded"
-                    @unknown default:
-                        return "Unknown reason"
-                }
+        case .available:
+            return "Available"
+        case let .unavailable(reason):
+            switch reason {
+            case .deviceNotEligible:
+                return "Device not eligible"
+            case .appleIntelligenceNotEnabled:
+                return "Apple Intelligence not enabled in Settings"
+            case .modelNotReady:
+                return "Model assets not downloaded"
             @unknown default:
-                return "Unknown availability"
+                return "Unknown reason"
+            }
+        @unknown default:
+            return "Unknown availability"
         }
     }
-    
+
     @MainActor
     private func showError(message: String) {
-        self.errorMessage = message
-        self.showErrorAlert = true
-        self.isResponding = false
+        errorMessage = message
+        showErrorAlert = true
+        isResponding = false
     }
 }
 

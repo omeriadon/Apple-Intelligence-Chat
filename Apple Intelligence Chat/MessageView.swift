@@ -20,12 +20,11 @@ struct ChatMessage: Identifiable, Equatable {
     var text: String
 }
 
-
 /// View for displaying a single chat message
 struct MessageView: View {
     let message: ChatMessage
     let isResponding: Bool
-    
+
     var body: some View {
         HStack {
             if message.role == .user {
@@ -36,7 +35,7 @@ struct MessageView: View {
                     .background(.blue)
                     .clipShape(.rect(cornerRadius: 18))
                     .glassEffect(in: .rect(cornerRadius: 18))
-                
+
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     if message.text.isEmpty && isResponding {
@@ -58,10 +57,10 @@ struct MessageView: View {
 /// Animated loading indicator shown while AI is generating a response
 struct PulsingDotView: View {
     @State private var isAnimating = false
-    
+
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(0..<3) { index in
+            ForEach(0 ..< 3) { index in
                 Circle()
                     .frame(width: 8, height: 8)
                     .foregroundStyle(.primary.opacity(0.5))

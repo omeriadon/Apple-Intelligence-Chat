@@ -18,11 +18,11 @@ enum AppSettings {
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     var onDismiss: (() -> Void)?
-    
+
     @AppStorage("useStreaming") private var useStreaming = AppSettings.useStreaming
     @AppStorage("temperature") private var temperature = AppSettings.temperature
     @AppStorage("systemInstructions") private var systemInstructions = AppSettings.systemInstructions
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -30,11 +30,11 @@ struct SettingsView: View {
                     Toggle("Stream Responses", isOn: $useStreaming)
                     VStack(alignment: .leading) {
                         Text("Temperature: \(temperature, specifier: "%.2f")")
-                        Slider(value: $temperature, in: 0.0...2.0, step: 0.1)
+                        Slider(value: $temperature, in: 0.0 ... 2.0, step: 0.1)
                     }
                     .padding(.vertical, 4)
                 }
-                
+
                 Section("System Instructions") {
                     TextEditor(text: $systemInstructions)
                         .frame(minHeight: 100)
